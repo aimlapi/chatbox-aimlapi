@@ -1,5 +1,6 @@
 import { settings as getDefaultSettings, newConfigs } from 'src/shared/defaults'
 import { getModel } from 'src/shared/providers'
+import AIMLAPI from 'src/shared/providers/definitions/models/aimlapi'
 import LongCat from 'src/shared/providers/definitions/models/longcat'
 import OpenAI from 'src/shared/providers/definitions/models/openai'
 import OpenAIResponses from 'src/shared/providers/definitions/models/openai-responses'
@@ -200,6 +201,7 @@ describe('getModel', () => {
     ],
     [ModelProviderEnum.XiaomiMiMo, 'mimo-v2.5-pro', 'https://api.xiaomimimo.com/v1', XiaomiMiMo],
     [ModelProviderEnum.LongCat, 'LongCat-2.0', 'https://api.longcat.chat/openai/v1', LongCat],
+    [ModelProviderEnum.AIMLAPI, 'openai/gpt-6.2-sol', 'https://api.aimlapi.com/v1', AIMLAPI],
     [
       ModelProviderEnum.ZhipuGLMCodingPlan,
       'glm-5.3',
