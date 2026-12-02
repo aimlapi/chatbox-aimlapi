@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { trackJkClickEvent } from '@/analytics/jk'
 import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
 import { AdaptiveSelect } from '@/components/AdaptiveSelect'
+import { AIMLAPIProviderKeyRow } from '@/components/settings/AIMLAPIProviderKeyRow'
 import { CheckedFieldRow } from '@/components/settings/CheckedFieldRow'
 import { DeepSeekProviderKeyRow } from '@/components/settings/DeepSeekProviderKeyRow'
 import { SettingRow, SettingsPage, SettingsSection } from '@/components/settings/SettingsLayout'
@@ -109,6 +110,7 @@ export function RouteComponent() {
           )}
         />
         {provider === 'deepseek' && <DeepSeekProviderKeyRow />}
+        {provider === 'aimlapi' && <AIMLAPIProviderKeyRow />}
         {provider === 'searxng' && (
           <CheckedFieldRow
             key="searxng"

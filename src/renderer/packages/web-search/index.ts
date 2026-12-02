@@ -6,6 +6,7 @@ import platform from '@/platform'
 import { getExtensionSettings, getLanguage, getLicenseKey } from '@/stores/settingActions'
 import { settingsStore } from '@/stores/settingsStore'
 import { ChatboxAIAPIError } from '../../../shared/models/errors'
+import { AIMLAPISearch } from './aimlapi'
 import type WebSearch from './base'
 import { BingSearch } from './bing'
 import { BingNewsSearch } from './bing-news'
@@ -75,6 +76,14 @@ function getSearchProviders() {
         )
       )
       break
+    case 'aimlapi': {
+      const apiKey = resolveNativeWebSearchApiKey(settingsStore.getState(), provider).trim()
+      if (!apiKey) {
+        throw ChatboxAIAPIError.fromCodeName('aimlapi_api_key_required', 'aimlapi_api_key_required')
+      }
+      selectedProviders.push(new AIMLAPISearch(apiKey))
+      break
+    }
     case 'searxng': {
       const searxngBaseUrl = normalizeSearxngBaseUrl(settings.webSearch.searxngBaseUrl ?? '')
       if (!searxngBaseUrl) {
@@ -164,7 +173,7 @@ export const webSearchExecutor = async (
  * Single source of truth: which configured providers offer the parse_link tool.
  * Keep in sync with the provider classes' `supportsParseLink` flags.
  */
-export const PROVIDERS_WITH_PARSE_LINK: ReadonlySet<string> = new Set(['build-in', 'deepseek', 'tavily'])
+export const PROVIDERS_WITH_PARSE_LINK: ReadonlySet<string> = new Set(['build-in', 'deepseek', 'tavily', 'aimlapi'])
 
 /**
  * Returns the first configured search provider that supports parseLink.

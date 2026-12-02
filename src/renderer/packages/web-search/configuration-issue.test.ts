@@ -27,6 +27,18 @@ describe('getWebSearchConfigurationIssue', () => {
     expect(getWebSearchConfigurationIssue(readiness({ provider: 'tavily', tavilyApiKey: 'tavily-key' }))).toBeNull()
   })
 
+  it('uses the AI/ML API model provider key for AI/ML API search', () => {
+    expect(getWebSearchConfigurationIssue(readiness({ provider: 'aimlapi' }))).toBe('aimlapi-api-key')
+    expect(getWebSearchConfigurationIssue(readiness({ provider: 'aimlapi', tavilyApiKey: 'tavily-key' }))).toBe(
+      'aimlapi-api-key'
+    )
+    expect(
+      getWebSearchConfigurationIssue(
+        readiness({ provider: 'aimlapi' }, { providers: { aimlapi: { apiKey: 'aiml-key' } } })
+      )
+    ).toBeNull()
+  })
+
   it('uses the DeepSeek model provider key for DeepSeek search', () => {
     expect(getWebSearchConfigurationIssue(readiness({ provider: 'deepseek' }))).toBe('deepseek-api-key')
     expect(

@@ -19,7 +19,15 @@ export interface NativeWebSearchResultItem {
 }
 
 /** Same provider set the renderer's Web Search settings expose. */
-export type NativeWebSearchProvider = 'build-in' | 'bing' | 'deepseek' | 'tavily' | 'bocha' | 'querit' | 'searxng'
+export type NativeWebSearchProvider =
+  | 'build-in'
+  | 'bing'
+  | 'deepseek'
+  | 'tavily'
+  | 'bocha'
+  | 'querit'
+  | 'aimlapi'
+  | 'searxng'
 
 export const nativeWebSearchProviderOptions: Array<{ id: NativeWebSearchProvider; label: string }> = [
   { id: 'build-in', label: 'Chatbox AI' },
@@ -28,6 +36,7 @@ export const nativeWebSearchProviderOptions: Array<{ id: NativeWebSearchProvider
   { id: 'tavily', label: 'Tavily' },
   { id: 'bocha', label: 'BoCha' },
   { id: 'querit', label: 'Querit' },
+  { id: 'aimlapi', label: 'AI/ML API' },
   { id: 'searxng', label: 'SearXNG' },
 ]
 
@@ -103,9 +112,9 @@ export interface NativeWebSearchCredentialSources {
 }
 
 /**
- * Resolves the API key a search provider authenticates with. DeepSeek search
- * shares the DeepSeek model provider key; the other providers keep their own
- * key in the web search settings.
+ * Resolves the API key a search provider authenticates with. DeepSeek and
+ * AI/ML API search share the key of the matching model provider; the other
+ * providers keep their own key in the web search settings.
  */
 export function resolveNativeWebSearchApiKey(
   sources: NativeWebSearchCredentialSources,
@@ -114,6 +123,8 @@ export function resolveNativeWebSearchApiKey(
   switch (provider) {
     case 'deepseek':
       return sources.providers?.[ModelProviderEnum.DeepSeek]?.apiKey ?? ''
+    case 'aimlapi':
+      return sources.providers?.[ModelProviderEnum.AIMLAPI]?.apiKey ?? ''
     case 'tavily':
       return sources.extension.webSearch.tavilyApiKey ?? ''
     case 'bocha':
@@ -137,7 +148,8 @@ export function hasNativeWebSearchConfiguration(
     settings.provider === 'deepseek' ||
     settings.provider === 'tavily' ||
     settings.provider === 'bocha' ||
-    settings.provider === 'querit'
+    settings.provider === 'querit' ||
+    settings.provider === 'aimlapi'
   ) {
     return Boolean(settings.apiKey.trim())
   }
@@ -156,6 +168,7 @@ export async function searchNativeWeb(
   if (provider === 'build-in') return searchNativeChatbox(query, options)
   if (provider === 'bocha') return searchNativeBocha(query, options)
   if (provider === 'querit') return searchNativeQuerit(query, options)
+  if (provider === 'aimlapi') return searchNativeAIMLAPI(query, options)
   if (provider === 'searxng') return searchNativeSearxng(query, options)
   return searchNativeTavily(query, options)
 }
@@ -317,6 +330,83 @@ async function searchNativeQuerit(
     link: result.url,
     snippet: result.snippet,
   }))
+}
+
+/**
+ * AI/ML API Toolbox: runs a catalog tool with the AI/ML API key. The host is fixed (not
+ * user-configurable) and redirects are refused, so the key is only ever sent to it.
+ */
+export const AIMLAPI_TOOLS_RUN_URL = 'https://tools.aimlapi.com/v1/tools/run'
+const AIMLAPI_WEB_SEARCH_TOOL = 'web/search'
+const AIMLAPI_WEB_FETCH_TOOL = 'litescrape/web-fetch'
+/** The `web/search` tool accepts 1-20 results. */
+const AIMLAPI_MAX_SEARCH_RESULTS = 20
+
+async function runAIMLAPITool(
+  tool: string,
+  input: Record<string, unknown>,
+  options: Pick<NativeWebSearchOptions, 'apiKey' | 'signal' | 'fetchFn'>
+): Promise<unknown> {
+  const apiKey = options.apiKey?.trim()
+  if (!apiKey) throw new Error('AI/ML API key is required')
+  const response = await (options.fetchFn ?? fetch)(AIMLAPI_TOOLS_RUN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({ tool, input }),
+    redirect: 'error',
+    signal: options.signal as NativeFetchInit['signal'],
+  } as NativeFetchInit)
+  const payload = (await response.json().catch(() => null)) as {
+    status?: unknown
+    is_error?: unknown
+    output?: unknown
+    error?: { message?: unknown }
+  } | null
+  const detail = nonEmptyString(payload?.error?.message)
+  if (!response.ok) {
+    throw new Error(`AI/ML API ${tool} failed with status ${response.status}${detail ? `: ${detail}` : ''}`)
+  }
+  if (payload?.error || payload?.is_error === true || payload?.status !== 'completed') {
+    throw new Error(`AI/ML API ${tool} failed${detail ? `: ${detail}` : ''}`)
+  }
+  return payload.output
+}
+
+async function searchNativeAIMLAPI(
+  query: string,
+  options: NativeWebSearchOptions
+): Promise<NativeWebSearchResultItem[]> {
+  const maxResults = Math.min(Math.max(options.maxResults ?? DEFAULT_MAX_RESULTS, 1), AIMLAPI_MAX_SEARCH_RESULTS)
+  const output = (await runAIMLAPITool(AIMLAPI_WEB_SEARCH_TOOL, { query, max_results: maxResults }, options)) as {
+    results?: unknown
+  } | null
+  if (!Array.isArray(output?.results)) throw new Error('AI/ML API returned an invalid web search response')
+  return output.results.flatMap((item: { title?: unknown; url?: unknown; snippet?: unknown }) => {
+    const link = nonEmptyString(item?.url)
+    if (!link) return []
+    return [{ title: nonEmptyString(item.title) ?? link, link, snippet: nonEmptyString(item.snippet) ?? '' }]
+  })
+}
+
+/** Reads one web page as Markdown through the AI/ML API Toolbox. Only HTTP(S) URLs with a host are accepted. */
+export async function fetchNativeAIMLAPIPage(
+  url: string,
+  options: Pick<NativeWebSearchOptions, 'apiKey' | 'signal' | 'fetchFn'>
+): Promise<NativeWebPage> {
+  const target = url.trim()
+  let parsed: URL | null = null
+  try {
+    parsed = new URL(target)
+  } catch {}
+  if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+    throw new Error('AI/ML API page reading only accepts HTTP or HTTPS URLs with a host')
+  }
+  const output = (await runAIMLAPITool(AIMLAPI_WEB_FETCH_TOOL, { url: target }, options)) as {
+    title?: unknown
+    content?: unknown
+  } | null
+  if (typeof output?.content !== 'string') throw new Error('AI/ML API returned an invalid page response')
+  return { url: target, title: nonEmptyString(output.title) ?? parsed.hostname, content: output.content }
 }
 
 async function searchNativeTavily(

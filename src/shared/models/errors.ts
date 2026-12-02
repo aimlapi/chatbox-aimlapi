@@ -391,6 +391,12 @@ export class ChatboxAIAPIError extends BaseError {
       i18nKey:
         'You have selected DeepSeek as the search provider, but no DeepSeek API key is set up yet. Please <OpenDeepSeekProviderSettingButton>add it in the DeepSeek model provider settings</OpenDeepSeekProviderSettingButton>, or choose a different <OpenExtensionSettingButton>search provider</OpenExtensionSettingButton>.',
     },
+    aimlapi_api_key_required: {
+      name: 'aimlapi_api_key_required',
+      code: 20053,
+      i18nKey:
+        'You have selected AI/ML API as the search provider, but no AI/ML API key is set up yet. Please add it in the AI/ML API model provider settings, or choose a different <OpenExtensionSettingButton>search provider</OpenExtensionSettingButton>.',
+    },
     parse_link_failed: {
       name: 'parse_link_failed',
       code: 20037,

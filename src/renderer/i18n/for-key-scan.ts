@@ -127,6 +127,9 @@ function _errorI18nKeys(t: (key: string) => string) {
   t(
     'You have selected DeepSeek as the search provider, but no DeepSeek API key is set up yet. Please <OpenDeepSeekProviderSettingButton>add it in the DeepSeek model provider settings</OpenDeepSeekProviderSettingButton>, or choose a different <OpenExtensionSettingButton>search provider</OpenExtensionSettingButton>.'
   )
+  t(
+    'You have selected AI/ML API as the search provider, but no AI/ML API key is set up yet. Please add it in the AI/ML API model provider settings, or choose a different <OpenExtensionSettingButton>search provider</OpenExtensionSettingButton>.'
+  )
   t('Failed to read webpage content. Please try again later or use a different URL.')
   t(
     'The current search provider does not support reading webpages. Please <OpenExtensionSettingButton>choose a different search provider</OpenExtensionSettingButton> that supports this capability.'

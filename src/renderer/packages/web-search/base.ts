@@ -71,6 +71,7 @@ abstract class WebSearch {
       headers,
       body: body as FetchOptions['body'],
       signal: init?.signal ?? undefined,
+      redirect: init?.redirect,
       responseType: 'json',
     })
     const text = typeof data === 'string' ? data : JSON.stringify(data)

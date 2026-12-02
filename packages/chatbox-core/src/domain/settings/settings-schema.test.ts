@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ProviderSettingsSchema } from './settings-schema'
+import { ProviderSettingsSchema, SettingsSchema } from './settings-schema'
 
 describe('provider model groups', () => {
   it('accepts saved settings without groups and retains groups when present', () => {
@@ -18,5 +18,13 @@ describe('provider model groups', () => {
     })
 
     expect(parsed).toEqual({ models: [{ modelId: 'model' }], modelGroups: undefined, excludedModels: ['hidden'] })
+  })
+})
+
+describe('web search provider setting', () => {
+  const webSearchProvider = SettingsSchema.shape.extension.shape.webSearch.shape.provider
+
+  it('keeps AI/ML API as a saved search provider', () => {
+    expect(webSearchProvider.parse('aimlapi')).toBe('aimlapi')
   })
 })
